@@ -43,11 +43,7 @@ class Parser:
         'subpages': config.allow_subpages and '/?' or '',
     }
     wiki_re = re.compile(wiki_rule)
-    word_rule = r'(?:%(wiki_rule)s|[_0-9%(u)s%(l)s]+(?:\.|::)[_0-9%(u)s%(l)s]+|[_0-9%(u)s%(l)s]{3,})+' % {
-        'u': config.upperletters,
-        'l': config.lowerletters,
-        'wiki_rule': wiki_rule,
-    }
+    word_rule = r'(?:[_0-9A-Za-z]+\.)+[_0-9A-Za-z]+|(?:[_A-Za-z][_0-9A-Za-z]+::)*[_0-9A-Za-z]{2,}'
     url_rule = r'%(url_guard)s(%(url)s)\:([^\s\<%(punct)s]|([%(punct)s][^\s\<%(punct)s]))+' % {
         'url_guard': ('(^|(?<!\w))', '')[sys.version < "2"],
         'url': url_pattern,
@@ -76,9 +72,10 @@ class Parser:
 (?P<table>(?:\|\|)+(?:<[^>]*?>)?(?=.))
 (?P<heading>^\s*(?P<hmarker>=+)\s.*\s(?P=hmarker) $)
 (?P<interwiki>[A-Z][a-zA-Z]+\:[^\s'\"\:\<]([^\s%(punct)s]|([%(punct)s][^\s%(punct)s]))+)
-(?P<word>%(word_rule)s)
-(?P<url_bracket>\[((%(url)s)\:|#)[^\s\]]+(\s[^\]]+)?\])
 (?P<url>%(url_rule)s)
+(?P<word>%(word_rule)s)
+(?P<wiki>%(wiki_rule)s)
+(?P<url_bracket>\[((%(url)s)\:|#)[^\s\]]+(\s[^\]]+)?\])
 (?P<email>[-\w._+]+\@[\w-]+\.[\w.-]+)
 (?P<smiley>\s(%(smiley)s)\s)
 (?P<smileyA>^(%(smiley)s)\s)
@@ -90,6 +87,7 @@ class Parser:
         'dl_rule': dl_rule,
         'url_rule': url_rule,
         'word_rule': word_rule,
+        'wiki_rule': wiki_rule,
         'smiley': string.join(map(re.escape, wikiutil.smileys.keys()), '|')}
 
     # Wiki pages cache
@@ -168,10 +166,10 @@ class Parser:
                 url = ""
         elif config.allow_subpages and url[0] == '/':
             # fancy link to subpage [wiki:/SubPage text]
-            return self._word_repl(url, text)
+            return self._wiki_repl(url, text)
         elif Page(url).exists():
             # fancy link to local page [wiki:LocalPage text]
-            return self._word_repl(url, text)
+            return self._wiki_repl(url, text)
 
         import urllib
         wikitag, wikiurl, wikitail = wikiutil.resolve_wiki(url)
@@ -184,7 +182,7 @@ class Parser:
 
         # link to self?
         if wikitag is None:
-            return self._word_repl(wikitail)
+            return self._wiki_repl(wikitail)
               
         # return InterWiki hyperlink
         prefix = config.url_prefix
@@ -332,34 +330,34 @@ class Parser:
         return result
 
 
-    def _word_repl(self, word, text=None):
+    def _word_repl(self, word):
+        """Handle Words."""
+	if self.pages.has_key(wikiutil.quoteFilename(word)):
+	    return self._wiki_repl(word)
+	elif self.tags.has_key(word):
+	    self._check_p()
+	    return self.formatter.url(self.tags[word], text=self.highlight_text(word))
+	elif self.wiki_re.match(word):
+	    return self._wiki_repl(word)
+	else:
+	    return self.highlight_text(word)
+		
+    def _wiki_repl(self, word, text=None):
         """Handle WikiNames."""
         self._check_p()
         if not text: text = word
         if config.allow_subpages and word[0] == '/':
             word = self.formatter.page.page_name + word
-	if self.pages.has_key(wikiutil.quoteFilename(word)):
-	    return self._word_repl2(word, text)
-	elif self.tags.has_key(word):
-	    return self.formatter.url(self.tags[word], text=self.highlight_text(word))
-	elif self.wiki_re.match(word):
-	    return self._word_repl2(word, text)
-	else:
-	    return text
-		
-    def _word_repl2(self, word, text):
-        """Handle WikiNames."""
 	text = self.highlight_text(text)
 	if word == text:
 	    return self.formatter.pagelink(word)
 	else:
 	    return self.formatter.pagelink(word, text)
 
-    def _notword_repl(self, word):
+    def _notwiki_repl(self, word):
         """Handle !NotWikiNames."""
         self._check_p()
         return self.highlight_text(word[1:])
-
 
     def _interwiki_repl(self, word):
         """Handle InterWiki links."""
@@ -381,7 +379,7 @@ class Parser:
 
     def _wikiname_bracket_repl(self, word):
         """Handle special-char wikinames."""
-        return self._word_repl(word[2:-2])
+        return self._wiki_repl(word[2:-2])
 
 
     def _url_bracket_repl(self, word):
@@ -807,8 +805,8 @@ class Parser:
         if config.allow_extended_names:
             rules = rules + r'|(?P<wikiname_bracket>\[".*?"\])'
         if config.bang_meta:
-            rules = r'(?P<notword>!%(word_rule)s)|%(rules)s' % {
-                'word_rule': self.word_rule,
+            rules = r'(?P<notwiki>!%(wiki_rule)s)|%(rules)s' % {
+                'wiki_rule': self.wiki_rule,
                 'rules': rules,
             }
         if config.backtick_meta:
