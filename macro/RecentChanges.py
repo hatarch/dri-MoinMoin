@@ -273,11 +273,15 @@ if wikixml.ok:
             # not more than 15 items in a RSS file by default
             max_items = 15
         try:
-            unique = int(request.form.getvalue('unique', 0))
+            unique = int(request.form['unique'])
+	except KeyError:
+            unique = 0
         except ValueError:
             unique = 0
         try:
-            diffs = int(request.form.getvalue('diffs', 0))
+            diffs = int(request.form['diffs'])
+	except KeyError:
+            diffs = 0
         except ValueError:
             diffs = 0
 

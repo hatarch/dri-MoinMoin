@@ -46,7 +46,7 @@ def execute(pagename, request):
                     _('Please use the interactive user interface to delete pages!'))
 
         # Delete the page
-        page.deletePage(request, request.form.getvalue('comment'))
+        page.deletePage(request, request.form['comment'])
 
         # Redirect to RecentChanges
         return wikiutil.getSysPage('RecentChanges').send_page(request,

@@ -194,7 +194,7 @@ def dumpFormData(form):
 
     result = '<dt><b>Form entries</b></dt>'
     for k in form.keys():
-        v = form.getvalue(k, "<empty>")
+        v = form[k]
         if type(v) is type([]):
             # Multiple username fields specified
             v = string.join(v, "|")

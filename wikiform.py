@@ -75,7 +75,10 @@ def _get_formvalues(form):
     for key in form.keys():
         if key[:5] != 'form_': continue
 
-        val = string.replace(form.getvalue(key, "<empty>"), '\r', '')
+	if form.has_key(key):
+	    val = string.replace(form[key], '\r', '')
+	else:
+	    val = "<empty>"
         if type(val) is type([]):
             # Multiple username fields specified
             val = string.join(val, "|")

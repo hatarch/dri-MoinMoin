@@ -667,11 +667,11 @@ def send_footer(request, pagename, mod_string=None, **keywords):
         ) % config.url_prefix
     titlesearch = searchfield % {
         'type': 'title',
-        'value': cgi.escape(form and form.getvalue('text_title', '') or '', 1),
+        'value': cgi.escape(form and form.has_key('text_title') and form['text_title'] or '', 1),
     }
     textsearch = searchfield %  {
         'type': 'full',
-        'value': cgi.escape(form and form.getvalue('text_full', '') or '', 1),
+        'value': cgi.escape(form and form.has_key('text_full') and form['text_full'] or '', 1),
     }
 
     print link_tag(getSysPage('FindPage').page_name+'?value='+urllib.quote_plus(pagename, ''), _('FindPage'))

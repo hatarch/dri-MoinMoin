@@ -206,7 +206,7 @@ def run(properties={}):
 
         request.clock.stop('total')
 
-        if config.show_timings and request.form.getvalue('action', None) != 'print':
+        if config.show_timings and (not request.form.has_key('action') or request.form['action'] != 'print'):
             print '<pre><font size="1" face="Verdana">',
             request.clock.dump(sys.stdout)
             print '</font></pre>'
