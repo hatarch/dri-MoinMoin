@@ -51,14 +51,15 @@ def execute(macro, text, args_re=re.compile(_args_re_pattern)):
     # generate the result
     result = macro.formatter.number_list(1)
     for (count, pagename, dummy) in hits:
-        result = result + macro.formatter.listitem(1)
-        result = result + wikiutil.link_tag('%s?action=highlight&value=%s' %
-            (wikiutil.quoteWikiname(pagename), urllib.quote_plus(needle)),
-            pagename)
-        result = result + ' . . . . ' + `count` + [
-            _(' match'),
-            _(' matches')][count != 1]
-        result = result + macro.formatter.listitem(0)
+	if pagename != macro.formatter.page.page_name:
+	    result = result + macro.formatter.listitem(1)
+	    result = result + wikiutil.link_tag('%s?action=highlight&value=%s' %
+		(wikiutil.quoteWikiname(pagename), urllib.quote_plus(needle)),
+		pagename)
+	    result = result + ' . . . . ' + `count` + [
+		_(' match'),
+		_(' matches')][count != 1]
+	    result = result + macro.formatter.listitem(0)
     result = result + macro.formatter.number_list(0)
 
     return result
