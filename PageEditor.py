@@ -136,7 +136,7 @@ class PageEditor(Page):
         if config.mail_smarthost:
             notify = '''<input type="checkbox" name="notify" value="1"%s>
                         <font face="Verdana" size="-1">%s</font><br>''' % (
-                ('', ' checked')[not preview or (form.getvalue('notify') == '1')],
+                ('', ' checked')[not preview or (form['notify'] == '1')],
                 _('Send mail notification'),
             )
 
@@ -160,7 +160,7 @@ class PageEditor(Page):
 <input type="checkbox" name="rstrip" value="1"%s>
 <font face="Verdana" size="-1">%s</font>
 ''' % (     notify,
-            ('', ' checked')[preview and (form.getvalue('rstrip') == '1')],
+            ('', ' checked')[preview and form.has_key('rstrip') and form['rstrip'] == '1'],
             _('Remove trailing whitespace from each line')
         )
 

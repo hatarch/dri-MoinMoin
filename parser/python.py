@@ -68,7 +68,7 @@ class CountedOutput:
             self.line = 1
             self.line_no()
 
-        parts = data.split('\n')
+        parts = string.split(data, '\n')
         if len(parts) > 1:
             self.out.write(parts[0])
             for part in parts[1:]:

@@ -164,11 +164,17 @@ def savedata(pagename, request):
             theuser.css_url = ''
 
         # try to get the (optional) preferred language
-        theuser.language = form.getvalue('language', '')
+        try:
+            theuser.language = form['language']
+        except KeyError:
+            theuser.language = ''
 
         # checkbox options
         for key, label in user.User._checkbox_fields:
-            value = form.getvalue(key, 0)
+            try:
+                value = form[key]
+            except KeyError:
+                value = 0
             try:
                 value = int(value)
             except ValueError:
