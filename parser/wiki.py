@@ -37,10 +37,16 @@ class Parser:
             (config.url_schemas and '|' + string.join(config.url_schemas, '|') or ''))
 
     # some common rules
-    word_rule = r'(?:%(subpages)s(?:[%(u)s][%(l)s]*){2,})+' % {
+    wiki_rule = r'(?:%(subpages)s(?:[%(u)s][%(l)s]+){2,})+' % {
         'u': config.upperletters,
         'l': config.lowerletters,
         'subpages': config.allow_subpages and '/?' or '',
+    }
+    wiki_re = re.compile(wiki_rule)
+    word_rule = r'(?:%(wiki_rule)s|[_0-9%(u)s%(l)s]+(?:\.|::)[_0-9%(u)s%(l)s]+|[_0-9%(u)s%(l)s]{3,})+' % {
+        'u': config.upperletters,
+        'l': config.lowerletters,
+        'wiki_rule': wiki_rule,
     }
     url_rule = r'%(url_guard)s(%(url)s)\:([^\s\<%(punct)s]|([%(punct)s][^\s\<%(punct)s]))+' % {
         'url_guard': ('(^|(?<!\w))', '')[sys.version < "2"],
@@ -85,6 +91,28 @@ class Parser:
         'url_rule': url_rule,
         'word_rule': word_rule,
         'smiley': string.join(map(re.escape, wikiutil.smileys.keys()), '|')}
+
+    # Wiki pages cache
+    pages = {}
+    for entry in os.listdir(config.text_dir):
+	pages[entry] = None
+
+    # Tags cache
+    tags = {}
+    try:
+	for entry in os.listdir(os.path.join(config.data_dir, 'tags')):
+	    fp = open(os.path.join(config.data_dir, 'tags', entry))
+	    line = fp.readline()
+	    while line:
+		try:
+		    name, link = map(string.strip, string.split(line, '\t'))
+		    tags[name] = link
+		except:
+		    pass
+		line = fp.readline()
+    except:
+        raise
+	pass
 
     def __init__(self, raw, request, **kw):
         self.raw = raw
@@ -310,11 +338,22 @@ class Parser:
         if not text: text = word
         if config.allow_subpages and word[0] == '/':
             word = self.formatter.page.page_name + word
-        text = self.highlight_text(text)
-        if word == text:
-            return self.formatter.pagelink(word)
-        else:
-            return self.formatter.pagelink(word, text)
+	if self.pages.has_key(wikiutil.quoteFilename(word)):
+	    return self._word_repl2(word, text)
+	elif self.tags.has_key(word):
+	    return self.formatter.url(self.tags[word], text=self.highlight_text(word))
+	elif self.wiki_re.match(word):
+	    return self._word_repl2(word, text)
+	else:
+	    return text
+		
+    def _word_repl2(self, word, text):
+        """Handle WikiNames."""
+	text = self.highlight_text(text)
+	if word == text:
+	    return self.formatter.pagelink(word)
+	else:
+	    return self.formatter.pagelink(word, text)
 
     def _notword_repl(self, word):
         """Handle !NotWikiNames."""
