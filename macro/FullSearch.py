@@ -51,7 +51,7 @@ def execute(macro, text, args_re=re.compile(_args_re_pattern)):
     # generate the result
     result = macro.formatter.number_list(1)
     for (count, pagename, dummy) in hits:
-	if pagename != macro.formatter.page.page_name:
+	if pagename != macro.formatter.page.page_name and pagename[-8:] != 'Template':
 	    result = result + macro.formatter.listitem(1)
 	    result = result + wikiutil.link_tag('%s?action=highlight&value=%s' %
 		(wikiutil.quoteWikiname(pagename), urllib.quote_plus(needle)),
