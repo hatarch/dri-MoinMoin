@@ -37,7 +37,7 @@ class Parser:
             (config.url_schemas and '|' + string.join(config.url_schemas, '|') or ''))
 
     # some common rules
-    word_rule = r'(?:%(subpages)s(?:[%(u)s][%(l)s]+){2,})+' % {
+    word_rule = r'(?:%(subpages)s(?:[%(u)s][%(l)s]*){2,})+' % {
         'u': config.upperletters,
         'l': config.lowerletters,
         'subpages': config.allow_subpages and '/?' or '',
